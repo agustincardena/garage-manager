@@ -52,34 +52,6 @@ class VehicleService:
             return cursor.lastrowid
 
 
-    def update_vehicle(self, vehicle_id, brand=None, model=None, year=None, plate=None, notes=None):
-        """Update the given fields (``None`` keeps the current value).
-
-        The plate is normalized like on creation and must not belong to
-        another vehicle (B7).
-        """
-        plate_norm = normalize_plate(plate)
-        with transaction() as conn:
-            if plate_norm:
-                other = self.get_vehicle_by_plate(plate_norm, conn=conn)
-                if other is not None and int(other["id"]) != int(vehicle_id):
-                    raise ValueError("errors.vehicle.duplicate_plate")
-            cursor = conn.execute(
-                """
-                UPDATE vehicles
-                SET brand = COALESCE(?, brand),
-                    model = COALESCE(?, model),
-                    year = COALESCE(?, year),
-                    plate = COALESCE(?, plate),
-                    notes = COALESCE(?, notes)
-                WHERE id = ?
-                """,
-                (brand, model, year, plate_norm, notes, vehicle_id),
-            )
-            if cursor.rowcount == 0:
-                raise ValueError("errors.vehicle.not_found")
-
-
     def save_details(
         self,
         vehicle_id: int,
@@ -92,8 +64,8 @@ class VehicleService:
     ) -> None:
         """Set the editable fields to exactly these values (empty clears).
 
-        Unlike ``update_vehicle`` (where ``None`` keeps the current value), this
-        is what an edit form needs. The plate is normalized and must be unique.
+        The plate is normalized like on creation and must not belong to another
+        vehicle (B7).
         """
         plate_norm = normalize_plate(plate)
         with transaction(conn) as c:
@@ -116,28 +88,6 @@ class VehicleService:
             )
             if cursor.rowcount == 0:
                 raise ValueError("errors.vehicle.not_found")
-
-    def delete_vehicle(self, vehicle_id):
-        """Delete a vehicle with no work orders or appointments.
-
-        A vehicle with history cannot be deleted (its orders feed the reports).
-        """
-        with transaction() as conn:
-            if self._has_history(conn, vehicle_id):
-                raise ValueError("errors.vehicle.has_history")
-            cursor = conn.execute("DELETE FROM vehicles WHERE id = ?", (vehicle_id,))
-            if cursor.rowcount == 0:
-                raise ValueError("errors.vehicle.not_found")
-
-    @staticmethod
-    def _has_history(conn, vehicle_id) -> bool:
-        for table in ("orders", "appointments"):
-            row = conn.execute(
-                f"SELECT 1 FROM {table} WHERE vehicle_id = ? LIMIT 1", (vehicle_id,)
-            ).fetchone()
-            if row is not None:
-                return True
-        return False
 
     def get_vehicle_by_id(self, vehicle_id, *, conn: sqlite3.Connection | None = None):
         with transaction(conn) as c:

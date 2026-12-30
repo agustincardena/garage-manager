@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QLocale, Signal
+from PySide6.QtCore import QLocale, QObject, Signal
 
 
 class LanguageService(QObject):

@@ -14,9 +14,9 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSplitter,
-    QTabWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -29,8 +29,14 @@ from services.order_service import OrderService
 from services.order_status import CLOSED_STATUSES, OrderStatus
 from services.vehicle_service import VehicleService
 from ui.formatting import format_date, format_money
-from ui.theme import BUTTON_DANGER, BUTTON_PRIMARY, apply_table_metrics, set_button_variant
+from ui.theme import (
+    BUTTON_DANGER,
+    BUTTON_PRIMARY,
+    apply_table_metrics,
+    set_button_variant,
+)
 from ui.views.booking_dialog import BookingDialog
+from ui.widgets.field_padding import apply_field_padding
 
 # History table columns that hold money (right-aligned so the figures line up).
 _HISTORY_AMOUNT_COLUMNS = (5, 6)
@@ -116,6 +122,8 @@ class CompleteOrderDialog(QDialog):
         # Decimal separator of the amounts follows the app language.
         self._parts.setLocale(language_service.qlocale())
         self._charge.setLocale(language_service.qlocale())
+        apply_field_padding(self._parts)
+        apply_field_padding(self._charge)
 
         self._extra = QTextEdit()
         self._extra.setMaximumHeight(90)

@@ -28,11 +28,12 @@ from services.settings_service import (
     resolve_language,
 )
 from ui import error_handling
+from ui.qt_translation import apply_qt_translation
 from ui.theme import apply_application_theme
 from ui.views.agenda_view import AgendaView
 from ui.views.reports_view import ReportsView
 from ui.views.workshop_view import WorkshopView
-from ui.widgets import NoWheelSpinBox
+from ui.widgets import NoWheelSpinBox, apply_field_padding
 
 
 class MainWindow(QMainWindow):
@@ -45,6 +46,8 @@ class MainWindow(QMainWindow):
             resolve_language(self._settings.get_language(), QLocale.system().name()),
             self,
         )
+
+        apply_qt_translation(self._lang.locale_code())
 
         self.setWindowTitle(self._lang.tr("app.window_title"))
         self.resize(1150, 720)
@@ -120,6 +123,7 @@ class MainWindow(QMainWindow):
         self._sb_slot_capacity.valueChanged.connect(self._on_slot_capacity_changed)
         capacity_row.addWidget(self._lbl_slot_capacity, stretch=1)
         capacity_row.addWidget(self._sb_slot_capacity)
+        apply_field_padding(self._sb_slot_capacity)
         side_layout.addLayout(capacity_row)
 
         root.addWidget(sidebar)
@@ -158,6 +162,7 @@ class MainWindow(QMainWindow):
                 logging.getLogger(__name__).warning("Unsupported language %r", code)
 
     def _on_language_changed(self, code: str) -> None:
+        apply_qt_translation(code)
         self._sync_language_combo(code)
         self._apply_translations()
 
@@ -192,7 +197,7 @@ def _run_startup_backup() -> BackupError | None:
     try:
         create_daily_backup(connection.db_path)
     except BackupError as exc:
-        logging.getLogger(__name__).error("Startup backup failed", exc_info=True)
+        logging.getLogger(__name__).exception("Startup backup failed")
         return exc
     return None
 
@@ -215,6 +220,7 @@ def main() -> None:
     except DatabaseTooNewError:
         logging.getLogger(__name__).critical("Database is too new", exc_info=True)
         lang = LanguageService(resolve_language(None, QLocale.system().name()))
+        apply_qt_translation(lang.locale_code())
         QMessageBox.critical(
             None,
             lang.tr("errors.database.too_new_title"),

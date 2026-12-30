@@ -192,54 +192,6 @@ class OrderService:
 
             return cursor.fetchone()
 
-    def get_orders_by_date(self, date):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT
-                    o.id,
-                    o.scheduled_time,
-                    s.name AS status,
-                    v.brand,
-                    v.model,
-                    c.name AS client
-                FROM orders o
-                JOIN vehicles v ON o.vehicle_id = v.id
-                JOIN clients c ON v.client_id = c.id
-                JOIN order_status s ON o.status_id = s.id
-                WHERE o.scheduled_date = ?
-                AND o.status_id != ?
-                ORDER BY o.scheduled_time
-            """, (date, OrderStatus.CANCELLED))
-
-            return cursor.fetchall()
-
-    def get_orders_by_status(self, status_id):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT *
-                FROM orders
-                WHERE status_id = ?
-            """, (status_id,))
-
-            return cursor.fetchall()
-
-    def get_orders_by_vehicle(self, vehicle_id):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT *
-                FROM orders
-                WHERE vehicle_id = ?
-                ORDER BY created_at DESC
-            """, (vehicle_id,))
-
-            return cursor.fetchall()
-
     def get_all_orders(self):
         with get_connection() as conn:
             cursor = conn.cursor()

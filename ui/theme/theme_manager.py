@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, fields
 from pathlib import Path
-
 from typing import TYPE_CHECKING
 
 from ui.theme.palette import (
@@ -540,6 +539,13 @@ class ThemeManager:
             QCalendarWidget QToolButton#qt_calendar_nextmonth {{
                 font-size: 22px;
                 min-width: 36px;
+            }}
+            /* Qt's own month arrows are dark icons, invisible on the dark theme. */
+            QCalendarWidget QToolButton#qt_calendar_prevmonth {{
+                qproperty-icon: {_icon_url("arrow_left.png")};
+            }}
+            QCalendarWidget QToolButton#qt_calendar_nextmonth {{
+                qproperty-icon: {_icon_url("arrow_right.png")};
             }}
             QCalendarWidget QMenu {{
                 background-color: {c.control_bg};

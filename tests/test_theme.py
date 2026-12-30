@@ -10,7 +10,12 @@ import re
 import pytest
 
 from ui.theme.contrast import contrast_ratio
-from ui.theme.palette import CorporateColors, StyleReadability, ThemeSpacing, ThemeTypography
+from ui.theme.palette import (
+    CorporateColors,
+    StyleReadability,
+    ThemeSpacing,
+    ThemeTypography,
+)
 from ui.theme.theme_manager import ThemeManager, application_palette_roles
 
 AA_NORMAL_TEXT = 4.5
@@ -217,7 +222,7 @@ def test_theme_icons_exist_in_both_resolutions(qss):
     from pathlib import Path
 
     icons = {Path(p) for p in re.findall(r'url\("([^"]+)"\)', qss)}
-    assert len(icons) == 4
+    assert len(icons) == 6
     for icon in icons:
         assert icon.is_file()
         assert icon.with_name(f"{icon.stem}@2x.png").is_file()

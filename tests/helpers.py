@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import database.connection as connection
+from database import connection
 
 
 def completed_at(order_id: int) -> str:
@@ -48,9 +48,16 @@ def strip_appointment_order_link(sql: str) -> str:
     """Remove appointments.order_id (added in migration v3) from schema text."""
     for old, new in (
         ("    order_id INTEGER,\n", ""),
+        # The CHECK on status came later still (migration v5).
         (
-            "    FOREIGN KEY (vehicle_id) REFERENCES vehicles(id),\n"
-            "    FOREIGN KEY (order_id) REFERENCES orders(id)\n",
+            "'scheduled'\n        CHECK(status IN ('scheduled', 'in_workshop', 'no_show')),",
+            "'scheduled',",
+        ),
+        (
+            (
+                "    FOREIGN KEY (vehicle_id) REFERENCES vehicles(id),\n"
+                "    FOREIGN KEY (order_id) REFERENCES orders(id)\n"
+            ),
             "    FOREIGN KEY (vehicle_id) REFERENCES vehicles(id)\n",
         ),
     ):

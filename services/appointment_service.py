@@ -151,43 +151,6 @@ class AppointmentService:
             rows = cur.fetchall()
             return [dict(r) for r in rows]
 
-    def get_appointments_between(self, start: date | str, end: date | str) -> list[dict]:
-        if isinstance(start, date):
-            start_s = start.isoformat()
-        else:
-            start_s = str(start)
-        if isinstance(end, date):
-            end_s = end.isoformat()
-        else:
-            end_s = str(end)
-        with get_connection() as conn:
-            cur = conn.cursor()
-            cur.execute(
-                """
-                SELECT
-                    a.id,
-                    a.appointment_date,
-                    a.appointment_time,
-                    c.name AS client_name,
-                    v.plate,
-                    v.brand,
-                    v.model,
-                    a.reason,
-                    a.client_id,
-                    a.vehicle_id,
-                    COALESCE(a.status, 'scheduled') AS status,
-                    a.order_id
-                FROM appointments a
-                JOIN clients c ON a.client_id = c.id
-                LEFT JOIN vehicles v ON a.vehicle_id = v.id
-                WHERE a.appointment_date >= ? AND a.appointment_date <= ?
-                ORDER BY a.appointment_date ASC, a.appointment_time ASC
-                """,
-                (start_s, end_s),
-            )
-            rows = cur.fetchall()
-            return [dict(r) for r in rows]
-
     def assert_arrival_time_available(
         self,
         appointment_date: str,
@@ -327,64 +290,6 @@ class AppointmentService:
                 (client_id, vehicle_id, ds, time_norm, reason_clean, appointment_id),
             )
             return int(appointment_id)
-
-    def update_appointment(
-        self,
-        appointment_id: int,
-        *,
-        client_id: int | None = None,
-        vehicle_id: int | None = None,
-        appointment_date: date | str | None = None,
-        appointment_time: str | None = None,
-        reason: str | None = None,
-    ) -> bool:
-        existing = self.get_appointment_by_id(appointment_id)
-        if not existing:
-            return False
-        _assert_editable(existing)
-
-        new_client = client_id if client_id is not None else existing["client_id"]
-        new_vehicle = (
-            vehicle_id if vehicle_id is not None else existing["vehicle_id"]
-        )
-        if new_vehicle is None:
-            raise ValueError("errors.appointment.requires_vehicle")
-
-        if appointment_date is None:
-            ds = existing["appointment_date"]
-        elif isinstance(appointment_date, date):
-            ds = appointment_date.isoformat()
-        else:
-            ds = str(appointment_date)
-
-        prev_ds = str(existing["appointment_date"])
-        _assert_date_on_update(ds, prev_ds)
-
-        if appointment_time is not None:
-            time_norm = _minutes_to_hhmm(_parse_time_to_minutes(appointment_time))
-        else:
-            time_norm = existing["appointment_time"]
-
-        if _slot_changed(existing, ds, time_norm):
-            self.assert_arrival_time_available(ds, time_norm, appointment_id)
-
-        with get_connection() as conn:
-            cur = conn.cursor()
-            cur.execute(
-                """
-                UPDATE appointments
-                SET client_id = ?,
-                    vehicle_id = ?,
-                    appointment_date = ?,
-                    appointment_time = ?,
-                    reason = COALESCE(?, reason)
-                WHERE id = ?
-                """,
-                (new_client, new_vehicle, ds, time_norm, reason, appointment_id),
-            )
-            ok = cur.rowcount > 0
-            conn.commit()
-            return ok
 
     def delete_appointment(self, appointment_id: int) -> bool:
         """Delete a scheduled appointment. Appointments already sent to the

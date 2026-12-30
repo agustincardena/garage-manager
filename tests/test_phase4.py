@@ -14,7 +14,6 @@ from services.settings_service import SettingsService, resolve_language
 from services.vehicle_service import VehicleService
 from ui.formatting import format_date, format_money, qt_date_format
 
-
 # --- U2: formats --------------------------------------------------------------
 
 @pytest.mark.parametrize(
@@ -128,7 +127,13 @@ def test_no_show_is_read_only_history(ana):
     appts.mark_no_show(aid)
     for action in (
         lambda: appts.convert_to_order(aid),
-        lambda: appts.update_appointment(aid, reason="x"),
+        lambda: appts.save_booking(
+            appointment_id=aid,
+            appointment_date=date.today(),
+            appointment_time="09:00",
+            client_id=cid,
+            vehicle_id=vid,
+        ),
         lambda: appts.delete_appointment(aid),
         lambda: appts.mark_no_show(aid),
     ):

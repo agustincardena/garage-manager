@@ -26,7 +26,6 @@
   "agenda.msg.workshop_no_vehicle_title": "Ingresar al taller",
   "agenda.msg.workshop_no_vehicle_body": "Este turno no tiene vehículo asociado. Editá el turno para cargarlo.",
   "agenda.msg.workshop_fail_title": "Ingresar al taller",
-  "agenda.msg.workshop_fail_body": "No se pudo crear la orden. Revisá si el turno tiene vehículo.",
   "agenda.msg.done_title": "Listo",
   "agenda.msg.done_body": "Orden #{order_id} creada con los datos del turno. El turno quedó quitado de la agenda.",
   "agenda.delete_title": "Eliminar turno",
@@ -40,7 +39,6 @@
   "booking.datetime_group": "Fecha y hora de ingreso al taller",
   "booking.date_label": "Fecha:",
   "booking.time_label": "Hora:",
-  "booking.time_placeholder": "HH:MM",
   "booking.reason_group": "Motivo",
   "booking.reason_placeholder": "Motivo del turno (opcional)",
   "booking.existing_client": "Cliente existente",
@@ -149,7 +147,6 @@
   "reports.quarter_n": "T{q}",
   "reports.register_income": "Registrar ingreso",
   "reports.register_expense": "Registrar gasto",
-  "reports.summary_group": "Resumen",
   "reports.summary_group_month": "Resumen del mes",
   "reports.summary_group_quarter": "Resumen del trimestre",
   "reports.summary_group_year": "Resumen del año",
@@ -176,7 +173,6 @@
   "reports.msg_income_desc_body": "Ingresá una descripción para el ingreso.",
   "reports.msg_expense_desc_title": "Gasto",
   "reports.msg_expense_desc_body": "Ingresá una descripción para el gasto.",
-  "reports.chart_title": "Ingresos vs gastos (mes)",
   "reports.chart_title_month": "Ingresos vs gastos ({month} {year})",
   "reports.chart_title_quarter": "Ingresos vs gastos ({quarter} {year})",
   "reports.chart_title_year": "Ingresos vs gastos ({year})",
@@ -186,8 +182,6 @@
   "reports.matplotlib_missing": "No está instalado Matplotlib en este entorno de Python.\n\nEn la terminal, con el mismo intérprete que usás para la app, ejecutá:\n  python -m pip install matplotlib\n\nLuego reiniciá Garage Manager. Los números y las tablas de ingresos y gastos siguen funcionando sin el gráfico.",
 
   "common.error": "Error",
-  "common.expand": "Expandir",
-  "common.collapse": "Contraer",
 
   "order_status.pending": "Pendiente",
   "order_status.completed": "Completada",
@@ -249,9 +243,6 @@
   "reports.order_row_tooltip": "Orden de taller terminada. Se corrige desde Taller → Historial.",
   "reports.entry_delete_title": "Borrar registro",
   "reports.entry_delete_body": "¿Borrar \"{description}\" por {amount}?",
-  "errors.client.has_vehicles": "El cliente todavía tiene vehículos. Transferilos o borralos primero.",
-  "errors.client.has_appointments": "El cliente tiene turnos agendados. Borralos primero.",
-  "errors.vehicle.has_history": "El vehículo tiene órdenes o turnos y no se puede borrar.",
   "errors.database.too_new_title": "Base de datos de una versión más nueva",
   "errors.database.too_new_body": "La base de datos fue creada por una versión más nueva de Garage Manager. Actualizá la app para abrirla.\n\n{path}",
   "errors.order.not_found": "No se encontró la orden.",
@@ -272,8 +263,6 @@
   "errors.unexpected_title": "Error inesperado",
   "errors.unexpected_body": "Ocurrió un error y es posible que la última acción no se haya guardado.\n\n{error}\n\nEl detalle quedó registrado en:\n{log_path}",
   "backup.failed_title": "No se pudo hacer la copia de seguridad",
-  "backup.failed_body": "No se pudo crear la copia de seguridad automática de hoy. Podés seguir trabajando, pero tus datos no tienen una copia reciente.\n\n{error}\n\nEl detalle quedó registrado en:\n{log_path}",
+  "backup.failed_body": "No se pudo crear la copia de seguridad automática de hoy. Podés seguir trabajando, pero tus datos no tienen una copia reciente.\n\n{error}\n\nEl detalle quedó registrado en:\n{log_path}"
 
-  "schedule.menu_edit": "Editar turno",
-  "schedule.menu_delete": "Eliminar turno"
 }

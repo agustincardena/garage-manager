@@ -8,8 +8,7 @@ import sys
 
 import pytest
 
-import database.connection as connection
-from database import migrations
+from database import connection, migrations
 from tests.helpers import legacy_schema_sql, strip_appointment_order_link
 
 
@@ -230,3 +229,94 @@ def test_v4_keeps_only_the_reason_in_notes_of_converted_orders(tmp_path):
         ("Aceite", "2026-05-04", "09:30"),
         *before[4:],
     ]
+
+
+def _v4_db(path, statuses) -> None:
+    """A version-4 database: appointments without the CHECK on status."""
+    sql = connection.schema_path.read_text(encoding="utf-8")
+    check = "\n        CHECK(status IN ('scheduled', 'in_workshop', 'no_show'))"
+    assert check in sql
+    conn = sqlite3.connect(path)
+    conn.executescript(sql.replace(check, ""))
+    conn.execute("INSERT INTO clients (name) VALUES ('Ana')")
+    conn.execute("INSERT INTO vehicles (client_id, plate) VALUES (1, 'AA111AA')")
+    conn.execute("INSERT INTO orders (vehicle_id, status_id) VALUES (1, 1)")
+    conn.executemany(
+        "INSERT INTO appointments (client_id, vehicle_id, appointment_date, appointment_time,"
+        " reason, status, order_id) VALUES (1, 1, '2026-05-04', '09:30', 'Frenos', ?, ?)",
+        statuses,
+    )
+    conn.execute("PRAGMA user_version = 4")
+    conn.commit()
+    conn.close()
+
+
+def _appointments(path) -> list[tuple]:
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("SELECT * FROM appointments ORDER BY id").fetchall()
+    finally:
+        conn.close()
+
+
+def test_v5_keeps_every_appointment_and_rejects_unknown_statuses(tmp_path):
+    db = tmp_path / "v4.db"
+    _v4_db(db, [("scheduled", None), ("in_workshop", 1), ("no_show", None)])
+    before = _appointments(db)
+
+    assert connection.init_database(db) == migrations.LATEST_VERSION
+
+    assert _appointments(db) == before
+    assert "idx_appointments_date" in _indexes(db)
+    conn = sqlite3.connect(db)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        conn.execute("UPDATE appointments SET status = 'other' WHERE id = 1")
+    conn.close()
+
+
+def test_v5_corrects_unknown_statuses_instead_of_losing_them(tmp_path):
+    db = tmp_path / "odd.db"
+    _v4_db(db, [("odd", None), ("odd", 1), (None, None)])
+    connection.init_database(db)
+    assert [row[-2:] for row in _appointments(db)] == [
+        ("scheduled", None),
+        ("in_workshop", 1),
+        ("scheduled", None),
+    ]
+
+
+@pytest.mark.parametrize("keep", [0, 1])
+def test_v5_does_not_reuse_ids_of_deleted_appointments(tmp_path, keep):
+    db = tmp_path / "ids.db"
+    _v4_db(db, [("scheduled", None)] * 3)
+    conn = sqlite3.connect(db)
+    conn.execute("DELETE FROM appointments WHERE id > ?", (keep,))
+    conn.commit()
+    conn.close()
+    connection.init_database(db)
+    conn = sqlite3.connect(db)
+    new_id = conn.execute(
+        "INSERT INTO appointments (client_id, vehicle_id, appointment_date, appointment_time)"
+        " VALUES (1, 1, '2026-05-05', '10:00')"
+    ).lastrowid
+    conn.close()
+    assert new_id == 4
+
+
+def test_v5_new_and_migrated_databases_have_the_same_columns(tmp_path):
+    new, old = tmp_path / "new.db", tmp_path / "old.db"
+    connection.init_database(new)
+    _v4_db(old, [])
+    connection.init_database(old)
+    columns = []
+    for path in (new, old):
+        conn = sqlite3.connect(path)
+        columns.append(conn.execute("PRAGMA table_info(appointments)").fetchall())
+        conn.close()
+    assert columns[0] == columns[1]
+
+
+def test_connections_enforce_foreign_keys_and_wait_for_locks(isolated_db):
+    with connection.get_connection() as conn:
+        assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert conn.execute("PRAGMA busy_timeout").fetchone()[0] == connection.BUSY_TIMEOUT_MS

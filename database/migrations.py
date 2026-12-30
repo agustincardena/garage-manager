@@ -186,6 +186,60 @@ def _v4_clean_appointment_notes(conn: sqlite3.Connection) -> None:
         )
 
 
+# --------------------------------------------------------------------------
+# Version 5: appointments.status only accepts the known values. SQLite cannot
+# add a CHECK to an existing table, so the table is rebuilt.
+# --------------------------------------------------------------------------
+
+def _v5_appointment_status_check(conn: sqlite3.Connection) -> None:
+    fixed = conn.execute(
+        """
+        UPDATE appointments
+        SET status = CASE WHEN order_id IS NULL THEN 'scheduled' ELSE 'in_workshop' END
+        WHERE status IS NULL OR status NOT IN ('scheduled', 'in_workshop', 'no_show')
+        """
+    ).rowcount
+    if fixed:
+        logger.warning("Appointments with an unknown status, corrected: %s", fixed)
+
+    # Ids of deleted appointments must not be reused after the rebuild.
+    last_id = conn.execute(
+        "SELECT seq FROM sqlite_sequence WHERE name = 'appointments'"
+    ).fetchone()
+    conn.execute(
+        """
+        CREATE TABLE appointments_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id INTEGER NOT NULL,
+            vehicle_id INTEGER NOT NULL,
+            appointment_date DATE NOT NULL,
+            appointment_time TEXT NOT NULL,
+            reason TEXT,
+            status TEXT DEFAULT 'scheduled'
+                CHECK(status IN ('scheduled', 'in_workshop', 'no_show')),
+            order_id INTEGER,
+            FOREIGN KEY (client_id) REFERENCES clients(id),
+            FOREIGN KEY (vehicle_id) REFERENCES vehicles(id),
+            FOREIGN KEY (order_id) REFERENCES orders(id)
+        )
+        """
+    )
+    columns = (
+        "id, client_id, vehicle_id, appointment_date, appointment_time, reason, status, order_id"
+    )
+    conn.execute(
+        f"INSERT INTO appointments_new ({columns}) SELECT {columns} FROM appointments"
+    )
+    conn.execute("DROP TABLE appointments")
+    conn.execute("ALTER TABLE appointments_new RENAME TO appointments")
+    conn.execute("CREATE INDEX idx_appointments_date ON appointments(appointment_date)")
+    if last_id is not None:
+        conn.execute("DELETE FROM sqlite_sequence WHERE name = 'appointments'")
+        conn.execute(
+            "INSERT INTO sqlite_sequence (name, seq) VALUES ('appointments', ?)", (last_id[0],)
+        )
+
+
 Migration = Callable[[sqlite3.Connection], None]
 
 MIGRATIONS: list[tuple[int, Migration]] = [
@@ -193,6 +247,7 @@ MIGRATIONS: list[tuple[int, Migration]] = [
     (2, _v2_unique_plates),
     (3, _v3_appointment_order_link),
     (4, _v4_clean_appointment_notes),
+    (5, _v5_appointment_status_check),
 ]
 LATEST_VERSION = MIGRATIONS[-1][0]
 
@@ -215,6 +270,19 @@ def migrate(conn: sqlite3.Connection, schema_path: Path) -> int:
         logger.info("New database created at version %s", LATEST_VERSION)
         return LATEST_VERSION
 
+    if version == LATEST_VERSION:
+        return version
+    # Rebuilding a table needs foreign keys off, and SQLite ignores this pragma
+    # inside a transaction.
+    foreign_keys = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        return _run_pending(conn, version)
+    finally:
+        conn.execute(f"PRAGMA foreign_keys = {int(foreign_keys)}")
+
+
+def _run_pending(conn: sqlite3.Connection, version: int) -> int:
     for target, migration in MIGRATIONS:
         if target <= version:
             continue
