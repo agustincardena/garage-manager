@@ -183,8 +183,7 @@ def test_convert_to_order_creates_pending_order(client_vehicle, future_date):
     order = OrderService().get_order_by_id(oid)
     assert order["status_id"] == 1
     assert order["plate"] == "AB123CD"
-    assert "Ruido en frenos" in order["notes"]
-    assert future_date in order["notes"]
+    assert order["notes"] == "Ruido en frenos"  # date and time have their own columns
     assert order["created_at"] == date.today().isoformat()
     # The appointment is kept as history, marked and linked to the order.
     appt = appts.get_appointment_by_id(aid)
@@ -238,6 +237,13 @@ def test_b8b_converted_order_keeps_schedule(client_vehicle, future_date):
     oid = AppointmentService().convert_to_order(aid)
     order = OrderService().get_order_by_id(oid)
     assert (order["scheduled_date"], order["scheduled_time"]) == (future_date, "10:00")
+
+
+def test_convert_without_reason_leaves_notes_empty(client_vehicle, future_date):
+    cid, vid = client_vehicle
+    aid = AppointmentService().create_appointment(cid, vid, future_date, "10:00")
+    oid = AppointmentService().convert_to_order(aid)
+    assert OrderService().get_order_by_id(oid)["notes"] is None
 
 
 def test_convert_unknown_appointment_raises(isolated_db):

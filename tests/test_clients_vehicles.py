@@ -161,3 +161,32 @@ def test_vehicle_without_history_can_be_deleted(isolated_db):
     vid = vehicles.create_vehicle(cid, plate="AB123CD")
     vehicles.delete_vehicle(vid)
     assert vehicles.get_vehicle_by_id(vid) is None
+
+
+@pytest.mark.parametrize("query", ["alvaro", "álvaro", "ÁLVARO", "nunez", "NÚÑEZ", "  Álvaro n"])
+def test_search_clients_ignores_accents_and_case(isolated_db, query):
+    clients = ClientService()
+    alvaro = clients.create_client(name="Álvaro Núñez")
+    clients.create_client(name="Bruno Díaz")
+    assert [r["id"] for r in clients.search_clients(query)] == [alvaro]
+
+
+def test_search_clients_finds_unaccented_names_with_an_accented_query(isolated_db):
+    clients = ClientService()
+    alvaro = clients.create_client(name="Alvaro Nunez")
+    assert [r["id"] for r in clients.search_clients("Álvaro Núñez")] == [alvaro]
+
+
+def test_search_clients_sorts_accented_names_in_place(isolated_db):
+    clients = ClientService()
+    for name in ("Zoe", "Álvaro", "bruno", "Ana"):
+        clients.create_client(name=name)
+    assert [r["name"] for r in clients.search_clients("")] == ["Álvaro", "Ana", "bruno", "Zoe"]
+
+
+def test_search_clients_takes_wildcards_literally(isolated_db):
+    clients = ClientService()
+    clients.create_client(name="Ana")
+    under = clients.create_client(name="Beto", email="beto_r@mail.com")
+    assert clients.search_clients("%") == []
+    assert [r["id"] for r in clients.search_clients("_")] == [under]

@@ -434,7 +434,7 @@ class AppointmentService:
     def convert_to_order(self, appointment_id: int) -> int:
         """Create a pending work order from an appointment. The appointment is
         kept, marked as "in workshop" and linked to the order, as history.
-        The order keeps the appointment's date and time."""
+        The order keeps the appointment's date, time and reason."""
         with transaction() as conn:
             appt = conn.execute(
                 "SELECT * FROM appointments WHERE id = ?", (appointment_id,)
@@ -445,13 +445,6 @@ class AppointmentService:
             row = dict(appt)
             if row.get("vehicle_id") is None:
                 raise ValueError("errors.appointment.requires_vehicle")
-
-            note_parts = [
-                f"Appointment: {row.get('appointment_date')} {row.get('appointment_time')}",
-            ]
-            if row.get("reason"):
-                note_parts.append(str(row["reason"]))
-            notes = " · ".join(note_parts)
 
             cursor = conn.execute(
                 """
@@ -464,7 +457,7 @@ class AppointmentService:
                 (
                     row["vehicle_id"],
                     OrderStatus.PENDING,
-                    notes,
+                    _clean_reason(row.get("reason")),
                     clock.today_iso(),
                     row.get("appointment_date"),
                     row.get("appointment_time"),

@@ -317,6 +317,8 @@ class BookingDialog(QDialog):
         )
         self._lbl_date.setText(self._lang.tr("booking.date_label"))
         self._lbl_time.setText(self._lang.tr("booking.time_label"))
+        # The drop-down calendar takes its language from the date field.
+        self._date_edit.setLocale(self._lang.qlocale())
         self._date_edit.setDisplayFormat(qt_date_format(self._lang.locale_code()))
         self._reason.setPlaceholderText(
             self._lang.tr(
