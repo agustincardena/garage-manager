@@ -7,6 +7,7 @@ from datetime import date
 
 import pytest
 from PySide6.QtCore import QDate
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QDialogButtonBox,
@@ -22,6 +23,7 @@ from services.language_service import LanguageService
 from services.order_service import OrderService
 from services.vehicle_service import VehicleService
 from ui.formatting import format_date
+from ui.main_window import APP_ICON_PATH
 from ui.qt_translation import apply_qt_translation
 from ui.theme import apply_application_theme, get_theme
 from ui.views.agenda_view import AgendaView
@@ -158,3 +160,8 @@ def test_drop_down_calendar_has_light_month_arrows(themed, isolated_db):
             if image.pixelColor(x, y).alpha() > 200
         ]
         assert lightness and min(lightness) > 150
+
+
+def test_app_icon_can_be_loaded(qapp):
+    sizes = {size.width() for size in QIcon(str(APP_ICON_PATH)).availableSizes()}
+    assert {16, 32, 256} <= sizes
