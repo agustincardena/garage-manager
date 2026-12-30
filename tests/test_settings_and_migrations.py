@@ -6,14 +6,14 @@ import sqlite3
 
 import pytest
 
-import database.connection as connection
+from database import connection
 from services.client_service import ClientService
-from tests.helpers import legacy_schema_sql
 from services.settings_service import (
     DEFAULT_SLOT_CAPACITY,
     MAX_SLOT_CAPACITY,
     SettingsService,
 )
+from tests.helpers import legacy_schema_sql
 
 
 def test_slot_capacity_defaults_to_one_and_persists(isolated_db):
@@ -43,12 +43,11 @@ def test_corrupt_stored_capacity_falls_back_to_default(isolated_db):
 
 def test_transaction_rolls_back_every_step_on_error(isolated_db):
     clients = ClientService()
-    with pytest.raises(RuntimeError):
-        with connection.transaction() as conn:
-            clients.create_client("Uno", conn=conn)
-            clients.create_client("Dos", conn=conn)
-            raise RuntimeError("falla a mitad de camino")
-    assert clients.get_all_clients() == []
+    with pytest.raises(RuntimeError), connection.transaction() as conn:
+        clients.create_client("Uno", conn=conn)
+        clients.create_client("Dos", conn=conn)
+        raise RuntimeError("falla a mitad de camino")
+    assert clients.search_clients("") == []
 
 
 def test_transaction_commits_when_block_succeeds(isolated_db):
@@ -56,7 +55,7 @@ def test_transaction_commits_when_block_succeeds(isolated_db):
     with connection.transaction() as conn:
         clients.create_client("Uno", conn=conn)
         clients.create_client("Dos", conn=conn)
-    assert len(clients.get_all_clients()) == 2
+    assert len(clients.search_clients("")) == 2
 
 
 def _old_database(path) -> None:

@@ -61,46 +61,6 @@ class ExpenseService:
             conn.commit()
 
 
-    def get_expense_by_id(self, expense_id):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT *
-                FROM expenses
-                WHERE id = ?
-            """, (expense_id,))
-
-            return cursor.fetchone()
-
-
-    def get_all_expenses(self):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT *
-                FROM expenses
-                ORDER BY date DESC
-            """)
-
-            return cursor.fetchall()
-
-
-    def get_expenses_by_date(self, date):
-        with get_connection() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
-                SELECT *
-                FROM expenses
-                WHERE date = ?
-                ORDER BY id DESC
-            """, (date,))
-
-            return cursor.fetchall()
-
-
     def get_expenses_by_month(self, year, month):
         with get_connection() as conn:
             cursor = conn.cursor()

@@ -137,7 +137,8 @@ CREATE TABLE appointments (
     reason TEXT, 
     -- 'scheduled', 'in_workshop' (sent to the workshop) or 'no_show'
     -- (customer did not come); the last two are kept as read-only history
-    status TEXT DEFAULT 'scheduled', 
+    status TEXT DEFAULT 'scheduled'
+        CHECK(status IN ('scheduled', 'in_workshop', 'no_show')),
     order_id INTEGER,
     
     FOREIGN KEY (client_id) REFERENCES clients(id),

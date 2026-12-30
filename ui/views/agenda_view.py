@@ -33,7 +33,6 @@ from ui.views.booking_dialog import BookingDialog
 from ui.views.client_edit_dialog import ClientEditDialog
 from ui.widgets.collapsible_header import CollapsibleHeaderBar, animate_section_height
 
-
 # V2: month calendar size (px); the left column is sized from it.
 _CALENDAR_WIDTH = 420
 _CALENDAR_HEIGHT = 340
@@ -147,9 +146,10 @@ class _DayAppointmentCard(QFrame):
         return False
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            if not self._is_descendant_button(event.pos()):
-                self.card_clicked.emit(self.appointment_id)
+        if event.button() == Qt.MouseButton.LeftButton and not self._is_descendant_button(
+            event.pos()
+        ):
+            self.card_clicked.emit(self.appointment_id)
         super().mousePressEvent(event)
 
 

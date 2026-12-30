@@ -14,11 +14,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.theme import BUTTON_PRIMARY, set_button_variant
-
 from services.client_service import ClientService
 from services.language_service import LanguageService
 from services.vehicle_service import VehicleService
+from ui.theme import BUTTON_PRIMARY, set_button_variant
 
 
 class ClientEditDialog(QDialog):

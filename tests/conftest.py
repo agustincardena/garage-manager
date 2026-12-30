@@ -7,11 +7,11 @@ real ``%LOCALAPPDATA%\\GarageManager\\garage_manager.db`` is never used.
 from __future__ import annotations
 
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-import database.connection as connection
+from database import connection
 
 
 @pytest.fixture
@@ -43,11 +43,11 @@ def tz_where_local_date_differs_from_utc(monkeypatch):
     """
     if not hasattr(time, "tzset"):
         pytest.skip("time.tzset is not available on this platform (Windows)")
-    utc_hour = datetime.now(timezone.utc).hour
+    utc_hour = datetime.now(UTC).hour
     # POSIX TZ names have inverted signs: "Etc/GMT+12" is UTC-12.
     monkeypatch.setenv("TZ", "Etc/GMT+12" if utc_hour < 12 else "Etc/GMT-14")
     time.tzset()
-    assert date.today() != datetime.now(timezone.utc).date()
+    assert date.today() != datetime.now(UTC).date()
     yield
     monkeypatch.undo()
     time.tzset()

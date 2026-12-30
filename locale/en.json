@@ -26,7 +26,6 @@
   "agenda.msg.workshop_no_vehicle_title": "Workshop",
   "agenda.msg.workshop_no_vehicle_body": "This appointment has no linked vehicle. Edit the appointment to add one.",
   "agenda.msg.workshop_fail_title": "Workshop",
-  "agenda.msg.workshop_fail_body": "Could not create the order. Check that the appointment has a vehicle.",
   "agenda.msg.done_title": "Done",
   "agenda.msg.done_body": "Order #{order_id} was created from the appointment. The appointment was removed from the agenda.",
   "agenda.delete_title": "Delete appointment",
@@ -40,7 +39,6 @@
   "booking.datetime_group": "Workshop arrival date and time",
   "booking.date_label": "Date:",
   "booking.time_label": "Time:",
-  "booking.time_placeholder": "HH:MM",
   "booking.reason_group": "Reason",
   "booking.reason_placeholder": "Reason for visit (optional)",
   "booking.existing_client": "Existing client",
@@ -149,7 +147,6 @@
   "reports.quarter_n": "Q{q}",
   "reports.register_income": "Register income",
   "reports.register_expense": "Register expense",
-  "reports.summary_group": "Summary",
   "reports.summary_group_month": "Month summary",
   "reports.summary_group_quarter": "Quarter summary",
   "reports.summary_group_year": "Year summary",
@@ -176,7 +173,6 @@
   "reports.msg_income_desc_body": "Enter a description for the income.",
   "reports.msg_expense_desc_title": "Expense",
   "reports.msg_expense_desc_body": "Enter a description for the expense.",
-  "reports.chart_title": "Income vs expenses (month)",
   "reports.chart_title_month": "Income vs expenses ({month} {year})",
   "reports.chart_title_quarter": "Income vs expenses ({quarter} {year})",
   "reports.chart_title_year": "Income vs expenses ({year})",
@@ -186,8 +182,6 @@
   "reports.matplotlib_missing": "Matplotlib is not installed in this Python environment.\n\nIn a terminal, using the same interpreter as this app, run:\n  python -m pip install matplotlib\n\nThen restart Garage Manager. Tables and figures still work without the chart.",
 
   "common.error": "Error",
-  "common.expand": "Expand",
-  "common.collapse": "Collapse",
 
   "order_status.pending": "Pending",
   "order_status.completed": "Completed",
@@ -249,9 +243,6 @@
   "reports.order_row_tooltip": "Completed work order. Correct it from Workshop → History.",
   "reports.entry_delete_title": "Delete entry",
   "reports.entry_delete_body": "Delete \"{description}\" for {amount}?",
-  "errors.client.has_vehicles": "This client still has vehicles. Transfer or delete them first.",
-  "errors.client.has_appointments": "This client has appointments. Delete them first.",
-  "errors.vehicle.has_history": "This vehicle has work orders or appointments and cannot be deleted.",
   "errors.database.too_new_title": "Database from a newer version",
   "errors.database.too_new_body": "The database was created by a newer version of Garage Manager. Update the app to open it.\n\n{path}",
   "errors.order.not_found": "Order not found.",
@@ -272,8 +263,6 @@
   "errors.unexpected_title": "Unexpected error",
   "errors.unexpected_body": "Something went wrong and the last action may not have been saved.\n\n{error}\n\nDetails were written to:\n{log_path}",
   "backup.failed_title": "Backup failed",
-  "backup.failed_body": "Today's automatic backup could not be created. You can keep working, but your data is not protected by a recent copy.\n\n{error}\n\nDetails were written to:\n{log_path}",
+  "backup.failed_body": "Today's automatic backup could not be created. You can keep working, but your data is not protected by a recent copy.\n\n{error}\n\nDetails were written to:\n{log_path}"
 
-  "schedule.menu_edit": "Edit appointment",
-  "schedule.menu_delete": "Delete appointment"
 }

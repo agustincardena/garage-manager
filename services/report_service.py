@@ -4,7 +4,6 @@ from database.connection import get_connection
 from services.money import round_money
 from services.order_status import OrderStatus
 
-
 # SQLite quarter from calendar month (1–12) → 1–4; integer division (Q1=Jan–Mar).
 _QUARTER_EXPR = "(CAST(strftime('%m', {col}) AS INT) - 1) / 3 + 1"
 
@@ -144,47 +143,6 @@ class ReportService:
             f"period_type must be 'monthly', 'quarterly', or 'yearly', got {period_type!r}"
         )
 
-    def _income_for_period(
-        self, period_type: str, year: int, value: int | None
-    ) -> float:
-        ow, op, iw, ip, _, _ = self._period_filters(period_type, year, value)
-        with get_connection() as conn:
-            cur = conn.cursor()
-            return self._total_income(cur, ow, op, iw, ip)
-
-    def _expenses_for_period(
-        self, period_type: str, year: int, value: int | None
-    ) -> float:
-        ow, op, _, _, ew, ep = self._period_filters(period_type, year, value)
-        with get_connection() as conn:
-            cur = conn.cursor()
-            return self._total_expenses(cur, ow, op, ew, ep)
-
-    # --- Public: by granularity (all return float totals) ---
-
-    def get_income_by_month(self, year, month) -> float:
-        return self._income_for_period("monthly", int(year), int(month))
-
-    def get_expenses_by_month(self, year, month) -> float:
-        return self._expenses_for_period("monthly", int(year), int(month))
-
-    def get_income_by_quarter(self, year, quarter) -> float:
-        return self._income_for_period("quarterly", int(year), int(quarter))
-
-    def get_expenses_by_quarter(self, year, quarter) -> float:
-        return self._expenses_for_period("quarterly", int(year), int(quarter))
-
-    def get_income_by_year(self, year) -> float:
-        return self._income_for_period("yearly", int(year), None)
-
-    def get_expenses_by_year(self, year) -> float:
-        return self._expenses_for_period("yearly", int(year), None)
-
-    def get_profit_by_month(self, year, month) -> float:
-        return round_money(
-            self.get_income_by_month(year, month) - self.get_expenses_by_month(year, month)
-        )
-
     def get_report_summary(
         self, period_type: str, year: int, value: int | None = None
     ) -> dict[str, float]:
@@ -249,31 +207,3 @@ class ReportService:
             }
             for r in rows
         ]
-
-    def get_profit_per_order(self, order_id) -> float:
-        """Charge minus parts cost of a completed order; 0 for any other status."""
-        with get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                f"""
-                SELECT COALESCE(customer_charge, 0) - COALESCE(parts_cost, 0)
-                FROM orders
-                WHERE id = ? AND status_id = {_COMPLETED}
-                """,
-                (order_id,),
-            )
-            return round_money(self._row_float(cursor.fetchone()))
-
-    def get_total_profit(self) -> float:
-        """All-time charge minus parts cost of completed orders (manual incomes
-        and expenses are not included; use the period summaries for that)."""
-        with get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                f"""
-                SELECT COALESCE(SUM(COALESCE(customer_charge, 0) - COALESCE(parts_cost, 0)), 0)
-                FROM orders
-                WHERE status_id = {_COMPLETED}
-                """
-            )
-            return round_money(self._row_float(cursor.fetchone()))

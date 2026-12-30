@@ -35,8 +35,7 @@ from services.vehicle_service import VehicleService
 from ui.formatting import qt_date_format
 from ui.theme import BUTTON_PRIMARY, set_button_variant
 from ui.widgets.collapsible_header import SectionHeaderBar, animate_section_height
-
-
+from ui.widgets.field_padding import apply_field_padding
 
 # V10: preferred size of the booking dialog (px), capped to the screen.
 _DIALOG_PREFERRED_WIDTH = 620
@@ -86,6 +85,7 @@ class BookingDialog(QDialog):
         # U3: a time picker instead of free text (always a valid HH:MM).
         self._time_edit = QTimeEdit()
         self._time_edit.setDisplayFormat("HH:mm")
+        apply_field_padding(self._time_edit)
 
         self._reason = QTextEdit()
         self._reason.setMaximumHeight(72)
@@ -377,7 +377,7 @@ class BookingDialog(QDialog):
         if self._appointment_id:
             return
         today = QDate.currentDate()
-        self._date_edit.setDate(d if d >= today else today)
+        self._date_edit.setDate(max(d, today))
 
     def _setup_date_limits(self) -> None:
         today = QDate.currentDate()
@@ -389,7 +389,7 @@ class BookingDialog(QDialog):
             ad = QDate.fromString(
                 str(row["appointment_date"]), Qt.DateFormat.ISODate
             )
-            self._date_edit.setMinimumDate(ad if ad < today else today)
+            self._date_edit.setMinimumDate(min(today, ad))
         else:
             self._date_edit.setMinimumDate(today)
 

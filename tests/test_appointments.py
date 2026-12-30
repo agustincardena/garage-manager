@@ -19,6 +19,16 @@ def client_vehicle(isolated_db):
     return cid, vid
 
 
+def _edit(appointment_id, **changes):
+    """Edit through ``save_booking``, like the booking dialog: every field is sent."""
+    appts = AppointmentService()
+    current = appts.get_appointment_by_id(appointment_id)
+    fields = ("client_id", "vehicle_id", "appointment_date", "appointment_time", "reason")
+    return appts.save_booking(
+        appointment_id=appointment_id, **{**{f: current[f] for f in fields}, **changes}
+    )
+
+
 def test_create_appointment_normalizes_time(client_vehicle, future_date):
     cid, vid = client_vehicle
     appts = AppointmentService()
@@ -102,11 +112,11 @@ def test_lowering_capacity_keeps_existing_appointments(client_vehicle, future_da
     SettingsService().set_slot_capacity(1)
     assert len(appts.get_appointments_by_date(future_date)) == 3
     # Editing without changing the slot is allowed even if it is over capacity...
-    assert appts.update_appointment(ids[0], reason="x") is True
+    assert _edit(ids[0], reason="x") == ids[0]
     # ...but moving another appointment into the full slot is not.
     other = appts.create_appointment(cid, vid, future_date, "10:00")
     with pytest.raises(ValueError, match="errors.appointment.slot_taken"):
-        appts.update_appointment(other, appointment_time="09:00")
+        _edit(other, appointment_time="09:00")
 
 
 def test_update_keeps_own_slot_and_moves_time(client_vehicle, future_date):
@@ -114,8 +124,8 @@ def test_update_keeps_own_slot_and_moves_time(client_vehicle, future_date):
     appts = AppointmentService()
     aid = appts.create_appointment(cid, vid, future_date, "09:00")
 
-    assert appts.update_appointment(aid, reason="Frenos") is True
-    assert appts.update_appointment(aid, appointment_time="11:15") is True
+    assert _edit(aid, reason="Frenos") == aid
+    assert _edit(aid, appointment_time="11:15") == aid
 
     row = appts.get_appointment_by_id(aid)
     assert row["appointment_time"] == "11:15"
@@ -128,7 +138,7 @@ def test_update_cannot_take_another_slot(client_vehicle, future_date):
     appts.create_appointment(cid, vid, future_date, "09:00")
     other = appts.create_appointment(cid, vid, future_date, "10:00")
     with pytest.raises(ValueError, match="errors.appointment.slot_taken"):
-        appts.update_appointment(other, appointment_time="09:00")
+        _edit(other, appointment_time="09:00")
 
 
 def test_update_cannot_move_to_past(client_vehicle, future_date):
@@ -137,14 +147,22 @@ def test_update_cannot_move_to_past(client_vehicle, future_date):
     aid = appts.create_appointment(cid, vid, future_date, "09:00")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     with pytest.raises(ValueError, match="errors.appointment.past_date"):
-        appts.update_appointment(aid, appointment_date=yesterday)
+        _edit(aid, appointment_date=yesterday)
 
 
-def test_update_unknown_appointment_returns_false(isolated_db):
-    assert AppointmentService().update_appointment(9999, reason="x") is False
+def test_update_unknown_appointment_raises(client_vehicle, future_date):
+    cid, vid = client_vehicle
+    with pytest.raises(ValueError, match="errors.appointment.not_found"):
+        AppointmentService().save_booking(
+            appointment_id=9999,
+            appointment_date=future_date,
+            appointment_time="09:00",
+            client_id=cid,
+            vehicle_id=vid,
+        )
 
 
-def test_listings_are_sorted_by_date_and_time(client_vehicle):
+def test_day_listing_is_sorted_by_time(client_vehicle):
     cid, vid = client_vehicle
     appts = AppointmentService()
     d1 = date.today() + timedelta(days=1)
@@ -155,13 +173,6 @@ def test_listings_are_sorted_by_date_and_time(client_vehicle):
 
     day = appts.get_appointments_by_date(d1)
     assert [r["appointment_time"] for r in day] == ["09:00", "15:00"]
-
-    between = appts.get_appointments_between(d1, d2)
-    assert [(r["appointment_date"], r["appointment_time"]) for r in between] == [
-        (d1.isoformat(), "09:00"),
-        (d1.isoformat(), "15:00"),
-        (d2.isoformat(), "08:00"),
-    ]
 
 
 def test_delete_appointment(client_vehicle, future_date):
@@ -211,7 +222,7 @@ def test_appointment_in_workshop_cannot_be_edited_or_deleted(converted, future_d
     cid, vid, aid, _ = converted
     appts = AppointmentService()
     with pytest.raises(ValueError, match="errors.appointment.in_workshop"):
-        appts.update_appointment(aid, reason="otro")
+        _edit(aid, reason="otro")
     with pytest.raises(ValueError, match="errors.appointment.in_workshop"):
         appts.save_booking(
             appointment_id=aid,

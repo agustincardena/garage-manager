@@ -56,6 +56,7 @@ from ui.theme import (
     get_theme,
     set_button_variant,
 )
+from ui.widgets.field_padding import apply_field_padding
 
 # Matches dashboard QGroupBox panel; integrated with Reports summary strip.
 _REPORT_CHART_BG = "#1e293b"  # same level as the group box (theme card background)
@@ -88,6 +89,7 @@ class RegisterExpenseDialog(QDialog):
         self._amount.setPrefix("$ ")
         self._amount.setValue(0.01)
         self._amount.setLocale(language_service.qlocale())
+        apply_field_padding(self._amount)
 
         self._lbl_date = QLabel()
         self._lbl_desc = QLabel()
@@ -155,6 +157,7 @@ class RegisterIncomeDialog(QDialog):
         self._amount.setPrefix("$ ")
         self._amount.setValue(0.01)
         self._amount.setLocale(language_service.qlocale())
+        apply_field_padding(self._amount)
 
         self._lbl_date = QLabel()
         self._lbl_desc = QLabel()

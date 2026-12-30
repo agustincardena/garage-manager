@@ -3,6 +3,8 @@ expenses = manual expenses + parts cost of completed orders."""
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from services.client_service import ClientService
@@ -134,7 +136,7 @@ def test_b5_amounts_are_stored_rounded(isolated_db):
 
 # --- B6: one source of truth for profit -------------------------------------
 
-def test_b6_summary_and_order_profit_agree_even_with_items(vehicle):
+def test_b6_order_items_are_not_added_to_the_summary(vehicle):
     from services.order_item_service import OrderItemService
 
     orders = OrderService()
@@ -145,19 +147,16 @@ def test_b6_summary_and_order_profit_agree_even_with_items(vehicle):
 
     reports = ReportService()
     assert reports.get_monthly_summary(int(y), int(m))["profit"] == 140.0
-    assert reports.get_profit_per_order(oid) == 140.0
-    assert reports.get_total_profit() == 140.0
 
 
 def test_b6_profit_of_pending_or_cancelled_order_is_zero(vehicle):
     orders = OrderService()
-    pending = orders.create_order(vehicle)
+    orders.create_order(vehicle)  # stays pending
     cancelled = orders.create_order(vehicle)
     orders.cancel_order(cancelled)
     reports = ReportService()
-    assert reports.get_profit_per_order(pending) == 0.0
-    assert reports.get_profit_per_order(cancelled) == 0.0
-    assert reports.get_total_profit() == 0.0
+    today = date.today()
+    assert reports.get_summary_by_year(today.year) == {"income": 0.0, "expenses": 0.0, "profit": 0.0}
 
 
 # --- B1: manual entries default to the local date ---------------------------
