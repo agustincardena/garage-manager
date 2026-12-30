@@ -68,6 +68,14 @@ def _merge_readability() -> StyleReadability:
     return StyleReadability(**kwargs)
 
 
+_ICONS_DIR = Path(__file__).resolve().parent / "icons"
+
+
+def _icon_url(name: str) -> str:
+    """QSS ``url()`` of a theme icon (Qt picks the @2x file on scaled displays)."""
+    return f'url("{(_ICONS_DIR / name).as_posix()}")'
+
+
 class ThemeManager:
     """Single entry point for corporate look: colors, radii, typography, and generated QSS."""
 
@@ -211,9 +219,44 @@ class ThemeManager:
                 background-color: {c.primary};
                 color: {c.text_on_primary};
             }}
-            QComboBox::drop-down {{
+            QComboBox::drop-down, QDateEdit::drop-down {{
                 border: none;
                 width: 22px;
+            }}
+            /* Once a field has a styled border, Qt no longer draws its arrows. */
+            QSpinBox::up-button, QDoubleSpinBox::up-button, QTimeEdit::up-button {{
+                subcontrol-origin: border;
+                subcontrol-position: top right;
+                border: none;
+                width: 22px;
+            }}
+            QSpinBox::down-button, QDoubleSpinBox::down-button, QTimeEdit::down-button {{
+                subcontrol-origin: border;
+                subcontrol-position: bottom right;
+                border: none;
+                width: 22px;
+            }}
+            QComboBox::down-arrow, QDateEdit::down-arrow, QSpinBox::down-arrow,
+            QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
+                image: {_icon_url("arrow_down.png")};
+                width: 10px;
+                height: 6px;
+            }}
+            QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
+                image: {_icon_url("arrow_up.png")};
+                width: 10px;
+                height: 6px;
+            }}
+            QComboBox::down-arrow:disabled, QDateEdit::down-arrow:disabled,
+            QSpinBox::down-arrow:disabled, QSpinBox::down-arrow:off,
+            QDoubleSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:off,
+            QTimeEdit::down-arrow:disabled, QTimeEdit::down-arrow:off {{
+                image: {_icon_url("arrow_down_disabled.png")};
+            }}
+            QSpinBox::up-arrow:disabled, QSpinBox::up-arrow:off,
+            QDoubleSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:off,
+            QTimeEdit::up-arrow:disabled, QTimeEdit::up-arrow:off {{
+                image: {_icon_url("arrow_up_disabled.png")};
             }}
             QComboBox QAbstractItemView {{
                 background-color: {s.sidebar_combo_background};

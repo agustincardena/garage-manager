@@ -592,6 +592,8 @@ class WorkshopView(QWidget):
             self._lang.tr("workshop.history_line_parts", value=self._money(row["parts_cost"])),
             self._lang.tr("workshop.history_line_charge", value=self._money(row["customer_charge"])),
         ]
+        if row["scheduled_date"]:
+            lines.insert(3, self._scheduled_line(row))
         if row["completion_notes"]:
             lines.append(
                 self._lang.tr(
@@ -600,6 +602,11 @@ class WorkshopView(QWidget):
                 )
             )
         self._history_detail.setPlainText("\n".join(lines))
+
+    def _scheduled_line(self, row) -> str:
+        """Date and time of the appointment the order comes from."""
+        value = f"{self._date(row['scheduled_date'])} {row['scheduled_time'] or ''}".strip()
+        return self._lang.tr("workshop.detail_line_scheduled", value=value)
 
     def _clear_detail(self):
         self._detail_plate.setText("—")
@@ -637,8 +644,7 @@ class WorkshopView(QWidget):
                 self._lang.tr("workshop.detail_line_intake", value=self._date(row["created_at"]))
             )
         if row["scheduled_date"]:
-            sched = f"{self._date(row['scheduled_date'])} {row['scheduled_time'] or ''}".strip()
-            parts.append(self._lang.tr("workshop.detail_line_scheduled", value=sched))
+            parts.append(self._scheduled_line(row))
         if row["started_at"]:
             parts.append(
                 self._lang.tr("workshop.detail_line_started", value=str(row["started_at"]))

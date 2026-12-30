@@ -15,7 +15,9 @@ from ui import error_handling
 
 
 @pytest.fixture(autouse=True)
-def _restore_logging_and_hook():
+def _restore_logging_and_hook(monkeypatch):
+    # Other tests may have left a QApplication: never open a modal dialog here.
+    monkeypatch.setattr("PySide6.QtWidgets.QApplication.instance", lambda: None)
     saved_hook = sys.excepthook
     yield
     sys.excepthook = saved_hook

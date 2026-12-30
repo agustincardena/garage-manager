@@ -1,6 +1,7 @@
 import sqlite3
 
 from database.connection import get_connection, transaction
+from database.text import fold_text
 from services import clock
 
 
@@ -145,30 +146,18 @@ class ClientService:
             return cursor.fetchall()
 
     def search_clients(self, query: str, limit: int = 80):
+        """Clients whose name, phone or email contains ``query``, ignoring case
+        and accents ("alvaro" finds "Álvaro"). An empty query returns all."""
+        q = fold_text((query or "").strip())
         with get_connection() as conn:
-            cursor = conn.cursor()
-            q = (query or "").strip()
-            if not q:
-                cursor.execute(
-                    """
-                    SELECT * FROM clients
-                    ORDER BY name COLLATE NOCASE
-                    LIMIT ?
-                    """,
-                    (limit,),
-                )
-            else:
-                like = f"%{q}%"
-                cursor.execute(
-                    """
-                    SELECT * FROM clients
-                    WHERE name COLLATE NOCASE LIKE ?
-                       OR IFNULL(phone, '') COLLATE NOCASE LIKE ?
-                       OR IFNULL(email, '') COLLATE NOCASE LIKE ?
-                    ORDER BY name COLLATE NOCASE
-                    LIMIT ?
-                    """,
-                    (like, like, like, limit),
-                )
-            rows = cursor.fetchall()
-            return list(rows)
+            return conn.execute(
+                """
+                SELECT * FROM clients
+                WHERE instr(fold_text(name), :q)
+                   OR instr(fold_text(phone), :q)
+                   OR instr(fold_text(email), :q)
+                ORDER BY fold_text(name)
+                LIMIT :limit
+                """,
+                {"q": q, "limit": limit},
+            ).fetchall()

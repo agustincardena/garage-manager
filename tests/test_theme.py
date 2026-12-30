@@ -198,3 +198,26 @@ def test_booking_section_header_reads_as_a_title(qss):
 )
 def test_low_weight_elements_are_styled(qss, selector):
     assert selector in qss
+
+
+@pytest.mark.parametrize(
+    "widget, arrow",
+    [
+        ("QComboBox", "down"),
+        ("QDateEdit", "down"),
+        *[(w, a) for w in ("QSpinBox", "QDoubleSpinBox", "QTimeEdit") for a in ("up", "down")],
+    ],
+)
+def test_fields_have_visible_arrows(qss, widget, arrow):
+    rule = re.search(rf"{widget}::{arrow}-arrow\b[^:{{]*(?:,[^{{]*)?\{{([^}}]*)\}}", qss)
+    assert rule and f"arrow_{arrow}.png" in rule.group(1)
+
+
+def test_theme_icons_exist_in_both_resolutions(qss):
+    from pathlib import Path
+
+    icons = {Path(p) for p in re.findall(r'url\("([^"]+)"\)', qss)}
+    assert len(icons) == 4
+    for icon in icons:
+        assert icon.is_file()
+        assert icon.with_name(f"{icon.stem}@2x.png").is_file()

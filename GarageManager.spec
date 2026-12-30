@@ -5,7 +5,7 @@ a = Analysis(
     ['ui\\__main__.py'],
     pathex=[],
     binaries=[],
-    datas=[('database/schema.sql', 'database'), ('locale', 'locale'), ('ui/theme/corporate_tokens.json', 'ui/theme'), ('ui/theme/style_config.json', 'ui/theme')],
+    datas=[('database/schema.sql', 'database'), ('locale', 'locale'), ('ui/theme/corporate_tokens.json', 'ui/theme'), ('ui/theme/style_config.json', 'ui/theme'), ('ui/theme/icons', 'ui/theme/icons')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

@@ -299,6 +299,12 @@ class AgendaView(QWidget):
         self._reload_contact_list()
 
     def apply_translations(self) -> None:
+        # Month and day names, and first day of the week, in the app language.
+        # setLocale alone moves the columns but leaves the highlight on the old cell;
+        # setFirstDayOfWeek moves both, so it goes first.
+        locale = self._lang.qlocale()
+        self._month_cal.setFirstDayOfWeek(locale.firstDayOfWeek())
+        self._month_cal.setLocale(locale)
         self._intro.setText(self._lang.tr("agenda.intro"))
         self._entry_hint.setText(self._lang.tr("agenda.entry_hint"))
         self._btn_add.setText(self._lang.tr("agenda.add_booking"))
