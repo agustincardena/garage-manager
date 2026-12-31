@@ -1,7 +1,9 @@
 import logging
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import QLocale, Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -27,13 +29,15 @@ from services.settings_service import (
     SettingsService,
     resolve_language,
 )
-from ui import error_handling
+from ui import __version__, error_handling
 from ui.qt_translation import apply_qt_translation
 from ui.theme import apply_application_theme
 from ui.views.agenda_view import AgendaView
 from ui.views.reports_view import ReportsView
 from ui.views.workshop_view import WorkshopView
 from ui.widgets import NoWheelSpinBox, apply_field_padding
+
+APP_ICON_PATH = Path(__file__).resolve().parent / "theme" / "icons" / "app.ico"
 
 
 class MainWindow(QMainWindow):
@@ -204,11 +208,15 @@ def _run_startup_backup() -> BackupError | None:
 
 def main() -> None:
     app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(str(APP_ICON_PATH)))
 
     log_path = error_handling.setup_logging(connection.get_user_data_dir())
     error_handling.install_excepthook()
     logging.getLogger(__name__).info(
-        "Garage Manager starting (database: %s, log: %s)", connection.db_path, log_path
+        "Garage Manager %s starting (database: %s, log: %s)",
+        __version__,
+        connection.db_path,
+        log_path,
     )
     # Before the first database connection, so the copy reflects the data
     # as it was before any migration runs.
